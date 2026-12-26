@@ -66,7 +66,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
       <div class="kana" id="hkana"></div>
       <div class="arti" id="harti"></div>
     </div>
-    <p class="muted hint">Ketuk kartu untuk melihat jawaban. Geser kiri atau kanan untuk pindah kata.</p>
+    <p class="muted hint">Ketuk kartu untuk melihat jawaban. Geser kiri atau kanan untuk pindah kata. Di komputer, gunakan panah ← → atau geser dengan mouse.</p>
   </section>
 
   <section id="v-kuis" class="hidden">
@@ -82,7 +82,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
         <div class="kanji qp" id="qprompt"></div>
       </div>
       <div class="opts" id="qopts"></div>
-      <p class="muted hint">Ketuk jawaban. Geser kiri atau kanan untuk pindah soal. Geser kiri di soal terakhir untuk selesai.</p>
+      <p class="muted hint">Ketuk jawaban. Geser kiri atau kanan untuk pindah soal (di komputer: panah ← →). Geser kiri di soal terakhir untuk selesai.</p>
     </div>
     <div id="qdone" class="hidden">
       <div class="card" style="cursor:default">
@@ -120,15 +120,23 @@ const isOpen = d => d === 1 || !!S.done[d] || !!S.done[d - 1];
 function save(){ localStorage.setItem(KEY, JSON.stringify({day:S.day, known:S.known, done:S.done, scores:S.scores})); }
 function load(){ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){} }
 
+// geser dengan mouse (drag) maupun sentuh; klik biasa tetap berfungsi
 function swipe(el, onLeft, onRight){
-  let x0 = null, y0 = null;
-  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
-  el.addEventListener('touchend', e => {
+  let x0 = null, y0 = null, moved = false;
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; moved = false; });
+  el.addEventListener('pointerup', e => {
     if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
     x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) dx < 0 ? onLeft() : onRight();
-  }, {passive:true});
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      moved = true;
+      dx < 0 ? onLeft() : onRight();
+    }
+  });
+  // setelah geser, klik yang ikut terpicu diabaikan
+  el.addEventListener('click', e => {
+    if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+  }, true);
 }
 
 async function init(){
@@ -149,6 +157,14 @@ async function init(){
   };
   swipe($('#v-hafal'), () => moveH(1), () => moveH(-1));
   swipe($('#qwrap'), () => moveQ(1), () => moveQ(-1));
+  // panah keyboard di komputer: kiri = sebelumnya, kanan = berikutnya
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const d = e.key === 'ArrowRight' ? 1 : -1;
+    if (!$('#v-hafal').classList.contains('hidden')) moveH(d);
+    else if (!$('#qwrap').classList.contains('hidden')) moveQ(d);
+  });
   $('#qbegin').onclick = startQuiz;
   $('#qagain').onclick = () => { $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden'); };
   $('#preset').onclick = () => { if (confirm('Hapus semua progres?')) { S.known = {}; S.done = {}; S.scores = []; save(); renderSelect(); renderProgres(); } };
