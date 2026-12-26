@@ -13,25 +13,22 @@ Aplikasi web (PWA) untuk menghafal kotoba JLPT N2: mode hafalan, kuis pilihan ga
 
 ```json
 {
+  "sets": [{ "set": 1, "total": 1000 }],
   "days": [
     {
       "day": 1,
+      "set": 1,
       "words": [
-        {
-          "no": 1,
-          "kanji": "豊富",
-          "kana": "ほうふ",
-          "arti": "melimpah / kaya",
-          "distractors": ["ほうふう", "ほふ", "ほね"]
-        }
+        { "kanji": "穴", "kana": "あな", "arti": "lubang" }
       ]
     }
   ]
 }
 ```
 
-- `distractors` adalah pengecoh untuk soal bacaan. Jika dikosongkan, aplikasi mengambil pengecoh dari kata lain.
-- Tambahkan hari baru dengan menambah objek `{ "day": 2, "words": [...] }` ke dalam `days`.
+- Setiap hari berisi 30 kata. Hari terakhir tiap set bisa berisi kurang dari 30.
+- Pengecoh untuk soal dibuat otomatis dari kata lain dengan panjang yang mirip.
+- Semua hari selalu bisa dibuka, termasuk hari yang sudah pernah dipelajari.
 
 ## Publikasi ke GitHub Pages
 
@@ -62,3 +59,10 @@ git commit -m "Tambah kotoba hari 2"
 git push
 ```
 Buka ulang aplikasi; data terbaru akan muncul saat online.
+
+## Aturan membuka hari
+
+- Hari 1 selalu terbuka.
+- Hari berikutnya terbuka setelah kuis hari sebelumnya selesai.
+- Hari yang sudah selesai bisa dibuka lagi kapan saja untuk latihan ulang.
+- Untuk membuka semua hari saat testing, ubah `isOpen` di `index.html` menjadi `const isOpen = () => true;`.
