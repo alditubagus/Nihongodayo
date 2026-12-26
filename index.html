@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Nihongodayo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--text:#e8eaf0;--muted:#8b93a7;--accent:#7aa2ff;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+.hidden{display:none!important}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top,0) 16px 12px;z-index:5}
+header .wrap{padding-top:12px}
+h1{font-size:18px;margin:0 0 10px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button,.btn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+nav button.active{border-color:var(--accent);color:var(--accent)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;width:100%;margin-top:10px}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center}
+.kanji{font-size:52px;margin:12px 0;font-weight:600;word-break:break-all}
+.kana{font-size:22px;color:var(--accent);min-height:30px}
+.arti{font-size:20px;margin-top:12px;min-height:28px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;cursor:pointer}
+.opt.ok{border-color:var(--ok);color:var(--ok)}
+.opt.bad{border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.progress{height:6px;background:var(--line);border-radius:4px;margin:14px 0;overflow:hidden}
+.progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
+.list{margin-top:14px;display:grid;gap:6px}
+.item{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+#qfeed{min-height:22px;margin:12px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Nihongodayo · JLPT N2</h1>
+    <nav>
+      <button data-v="hafal" class="active">Hafalan</button>
+      <button data-v="kuis">Kuis</button>
+      <button data-v="daftar">Daftar</button>
+      <button data-v="progres">Progres</button>
+    </nav>
+    <select id="day" aria-label="Pilih hari"></select>
+  </div>
+</header>
+
+<main>
+  <section id="v-hafal">
+    <div class="card">
+      <div class="muted" id="hcount"></div>
+      <div class="kanji" id="hkanji"></div>
+      <div class="kana" id="hkana"></div>
+      <div class="arti" id="harti"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="hprev">← Sebelumnya</button>
+      <button class="btn" id="hreveal">Tampilkan</button>
+      <button class="btn" id="hnext">Berikutnya →</button>
+    </div>
+    <div class="row"><button class="btn" id="hknown"></button></div>
+  </section>
+
+  <section id="v-kuis" class="hidden">
+    <div id="qstart">
+      <p class="muted">Kuis hari ini berisi 30 kata hari ini ditambah 10 kata ulasan dari hari-hari sebelumnya yang diputar bergantian.</p>
+      <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
+    </div>
+    <div id="qwrap" class="hidden">
+      <div class="muted" id="qcount"></div>
+      <div class="progress" id="qprog"><div></div></div>
+      <div class="card">
+        <div class="muted" id="qlabel"></div>
+        <div class="kanji" id="qprompt"></div>
+      </div>
+      <div class="opts" id="qopts"></div>
+      <p class="muted" id="qfeed"></p>
+      <div class="row"><button class="btn hidden" id="qnext"></button></div>
+    </div>
+    <div id="qdone" class="hidden">
+      <div class="card">
+        <div class="kanji" id="qresult"></div>
+        <p class="muted">Kuis selesai.</p>
+      </div>
+      <div class="row"><button class="btn" id="qagain">Kembali ke kuis</button></div>
+    </div>
+  </section>
+
+  <section id="v-daftar" class="hidden"><div class="list" id="dlist"></div></section>
+
+  <section id="v-progres" class="hidden">
+    <div class="card" id="pstats"></div>
+    <div class="row"><button class="btn" id="preset">Reset progres</button></div>
+    <div class="list" id="pscores"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'nihongodayo-v1';
+let DATA;
+let S = {day:1, i:0, known:{}, scores:[], reveal:false, quiz:[], qi:0, score:0};
+
+const dayObj = n => DATA.days.find(d => d.day === n) || DATA.days[0];
+const cur = () => dayObj(S.day).words[S.i];
+const wkey = w => w.kanji + '|' + w.kana;
+const allWords = () => DATA.days.flatMap(d => d.words);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function save(){ localStorage.setItem(KEY, JSON.stringify({day:S.day, known:S.known, scores:S.scores})); }
+function load(){ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){} }
+
+async function init(){
+  DATA = await fetch('data/kotoba.json').then(r => r.json());
+  load();
+  const sel = $('#day');
+  sel.innerHTML = DATA.days.map(d => `<option value="${d.day}">Hari ${d.day} (${d.words.length} kata)</option>`).join('');
+  if (!DATA.days.some(d => d.day === S.day)) S.day = DATA.days[0].day;
+  sel.value = S.day;
+  sel.onchange = () => { S.day = +sel.value; S.i = 0; S.reveal = false; save(); renderHafal(); };
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+  $('#hprev').onclick = () => { S.i = Math.max(0, S.i - 1); S.reveal = false; renderHafal(); };
+  $('#hnext').onclick = () => { S.i = Math.min(dayObj(S.day).words.length - 1, S.i + 1); S.reveal = false; renderHafal(); };
+  $('#hreveal').onclick = () => { S.reveal = !S.reveal; renderHafal(); };
+  $('#hknown').onclick = () => { const k = wkey(cur()); S.known[k] = !S.known[k]; save(); renderHafal(); };
+  $('#qbegin').onclick = startQuiz;
+  $('#qnext').onclick = nextQ;
+  $('#qagain').onclick = () => { $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden'); };
+  $('#preset').onclick = () => { if (confirm('Hapus semua progres?')) { S.known = {}; S.scores = []; save(); renderProgres(); } };
+
+  show('hafal');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+}
+
+function show(v){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  ['hafal','kuis','daftar','progres'].forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
+  if (v === 'hafal') renderHafal();
+  if (v === 'daftar') renderDaftar();
+  if (v === 'progres') renderProgres();
+}
+
+/* ---------- Hafalan ---------- */
+function renderHafal(){
+  const w = dayObj(S.day).words;
+  if (!w.length) { $('#hkanji').textContent = 'Belum ada kata'; return; }
+  S.i = Math.min(S.i, w.length - 1);
+  const x = cur();
+  $('#hcount').textContent = `Hari ${S.day} · ${S.i + 1} / ${w.length}`;
+  $('#hkanji').textContent = x.kanji;
+  $('#hkana').textContent = S.reveal ? x.kana : '';
+  $('#harti').textContent = S.reveal ? x.arti : '';
+  $('#hreveal').textContent = S.reveal ? 'Sembunyikan' : 'Tampilkan';
+  const known = !!S.known[wkey(x)];
+  $('#hknown').textContent = known ? '✓ Sudah hafal' : 'Tandai sudah hafal';
+  $('#hknown').className = known ? 'btn ok' : 'btn';
+}
+
+/* ---------- Kuis ---------- */
+function pickReview(n){
+  const prev = DATA.days.filter(d => d.day < S.day).flatMap(d => d.words);
+  if (!prev.length) return [];
+  const start = (S.day * n) % prev.length;   // rotasi: tiap hari mulai dari posisi berbeda
+  const out = [];
+  for (let i = 0; i < Math.min(n, prev.length); i++) out.push(prev[(start + i) % prev.length]);
+  return out;
+}
+
+function makeQ(w){
+  const type = Math.random() < .5 ? 'bacaan' : 'arti';
+  const answer = type === 'bacaan' ? w.kana : w.arti;
+  const wrong = type === 'bacaan' ? [...(w.distractors || [])] : [];
+  const others = shuffle(allWords().filter(x => x !== w).map(x => type === 'bacaan' ? x.kana : x.arti));
+  for (const o of others) {
+    if (wrong.length >= 3) break;
+    if (o !== answer && !wrong.includes(o)) wrong.push(o);
+  }
+  return {w, type, answer, prompt: w.kanji, opts: shuffle([answer, ...wrong.slice(0, 3)])};
+}
+
+function startQuiz(){
+  const items = shuffle([...dayObj(S.day).words, ...pickReview(10)]);
+  S.quiz = items.map(makeQ);
+  S.qi = 0; S.score = 0;
+  $('#qstart').classList.add('hidden');
+  $('#qdone').classList.add('hidden');
+  $('#qwrap').classList.remove('hidden');
+  renderQ();
+}
+
+function renderQ(){
+  const q = S.quiz[S.qi];
+  $('#qprog div').style.width = (S.qi / S.quiz.length * 100) + '%';
+  $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
+  $('#qlabel').textContent = q.type === 'bacaan' ? 'Apa bacaan kata ini?' : 'Apa arti kata ini?';
+  $('#qprompt').textContent = q.prompt;
+  $('#qfeed').textContent = '';
+  $('#qopts').innerHTML = q.opts.map((o, k) =>
+    `<button class="opt" data-v="${esc(o)}">${'abcd'[k]}. ${esc(o)}</button>`).join('');
+  $('#qopts').querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b));
+  $('#qnext').classList.add('hidden');
+}
+
+function answer(btn){
+  const q = S.quiz[S.qi];
+  const ok = btn.dataset.v === q.answer;
+  if (ok) S.score++;
+  $('#qopts').querySelectorAll('.opt').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add('ok');
+  });
+  if (!ok) btn.classList.add('bad');
+  $('#qfeed').textContent = (ok ? 'Benar! ' : 'Salah. ') + `${q.w.kanji} = ${q.w.kana} · ${q.w.arti}`;
+  $('#qnext').textContent = S.qi + 1 < S.quiz.length ? 'Berikutnya →' : 'Selesai';
+  $('#qnext').classList.remove('hidden');
+}
+
+function nextQ(){
+  if (S.qi + 1 < S.quiz.length) { S.qi++; renderQ(); return; }
+  S.scores.push({day: S.day, score: S.score, total: S.quiz.length, date: new Date().toISOString().slice(0, 10)});
+  save();
+  $('#qwrap').classList.add('hidden');
+  $('#qresult').textContent = `${S.score} / ${S.quiz.length}`;
+  $('#qdone').classList.remove('hidden');
+}
+
+/* ---------- Daftar & Progres ---------- */
+function renderDaftar(){
+  $('#dlist').innerHTML = dayObj(S.day).words.map(w =>
+    `<div class="item"><span><b>${esc(w.kanji)}</b> <span class="muted">${esc(w.kana)}</span></span><span>${esc(w.arti)}</span></div>`
+  ).join('');
+}
+
+function renderProgres(){
+  const all = allWords();
+  const n = all.filter(w => S.known[wkey(w)]).length;
+  $('#pstats').innerHTML = `<div class="kanji">${n} / ${all.length}</div><p class="muted">kata sudah ditandai hafal</p>`;
+  $('#pscores').innerHTML = S.scores.slice(-15).reverse().map(s =>
+    `<div class="item"><span>${esc(s.date)} · Hari ${s.day}</span><span>${s.score} / ${s.total}</span></div>`
+  ).join('') || '<p class="muted">Belum ada hasil kuis.</p>';
+}
+
+init().catch(e => document.body.insertAdjacentHTML('beforeend', `<p style="padding:16px">Gagal memuat data: ${esc(e.message)}</p>`));
+</script>
+</body>
+</html>
