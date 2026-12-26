@@ -21,27 +21,25 @@ nav button,.btn{background:var(--card);color:var(--text);border:1px solid var(--
 nav button.active{border-color:var(--accent);color:var(--accent)}
 .btn.ok{border-color:var(--ok);color:var(--ok)}
 select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;width:100%;margin-top:10px}
-main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center;user-select:none;cursor:pointer;min-height:300px;display:flex;flex-direction:column;justify-content:center}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center}
 .kanji{font-size:52px;margin:12px 0;font-weight:600;word-break:break-all}
 .kana{font-size:22px;color:var(--accent);min-height:30px}
 .arti{font-size:20px;margin-top:12px;min-height:28px}
 .muted{color:var(--muted);font-size:14px}
-.center{text-align:center}
 .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .opts{display:grid;gap:10px;margin-top:16px}
-.opt{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;cursor:pointer;text-align:left}
+.opt{text-align:left;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;cursor:pointer}
 .opt.ok{border-color:var(--ok);color:var(--ok)}
 .opt.bad{border-color:var(--bad);color:var(--bad)}
 .opt:disabled{cursor:default}
-.mk{font-size:20px;font-weight:700;margin-left:12px}
 .progress{height:6px;background:var(--line);border-radius:4px;margin:14px 0;overflow:hidden}
 .progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
 .list{margin-top:14px;display:grid;gap:6px}
 .item{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
-.side{font-size:17px;color:var(--muted)}
+#qfeed{min-height:22px;margin:12px 0 0}
 .qp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
-.hint{margin-top:14px;text-align:center}
+.side{font-size:17px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -60,32 +58,38 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
 
 <main>
   <section id="v-hafal">
-    <div class="card" id="hcard">
+    <div class="card">
       <div class="muted" id="hcount"></div>
       <div class="kanji" id="hkanji"></div>
       <div class="kana" id="hkana"></div>
       <div class="arti" id="harti"></div>
     </div>
-    <p class="muted hint">Ketuk kartu untuk melihat jawaban. Geser kiri atau kanan untuk pindah kata. Di komputer, gunakan panah ← → atau geser dengan mouse.</p>
+    <div class="row">
+      <button class="btn" id="hprev">← Sebelumnya</button>
+      <button class="btn" id="hreveal">Tampilkan</button>
+      <button class="btn" id="hnext">Berikutnya →</button>
+    </div>
+    <div class="row"><button class="btn" id="hknown"></button></div>
   </section>
 
   <section id="v-kuis" class="hidden">
     <div id="qstart">
-      <p class="muted">Kuis berisi 30 kata hari ini ditambah 10 kata ulasan dari hari sebelumnya. Soal bisa kanji→kana, kana→kanji, atau arti→kanji, dengan 4 pilihan.</p>
+      <p class="muted">Kuis berisi 30 kata hari ini ditambah 10 kata ulasan dari hari sebelumnya (diputar bergantian). Soal bisa kanji→kana, kana→kanji, atau arti→kanji, dengan 4 pilihan.</p>
       <div class="row"><button class="btn" id="qbegin">Mulai kuis</button></div>
     </div>
     <div id="qwrap" class="hidden">
       <div class="muted" id="qcount"></div>
       <div class="progress" id="qprog"><div></div></div>
-      <div class="card" style="cursor:default">
+      <div class="card">
         <div class="muted" id="qlabel"></div>
         <div class="kanji qp" id="qprompt"></div>
       </div>
       <div class="opts" id="qopts"></div>
-      <p class="muted hint">Ketuk jawaban. Geser kiri atau kanan untuk pindah soal (di komputer: panah ← →). Geser kiri di soal terakhir untuk selesai.</p>
+      <p class="muted" id="qfeed"></p>
+      <div class="row"><button class="btn hidden" id="qnext"></button></div>
     </div>
     <div id="qdone" class="hidden">
-      <div class="card" style="cursor:default">
+      <div class="card">
         <div class="kanji" id="qresult"></div>
         <p class="muted">Kuis selesai.</p>
       </div>
@@ -96,7 +100,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
   <section id="v-daftar" class="hidden"><div class="list" id="dlist"></div></section>
 
   <section id="v-progres" class="hidden">
-    <div class="card" id="pstats" style="cursor:default"></div>
+    <div class="card" id="pstats"></div>
     <div class="row"><button class="btn" id="preset">Reset progres</button></div>
     <div class="list" id="pscores"></div>
   </section>
@@ -107,78 +111,52 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY = 'nihongodayo-v1';
 let DATA;
-let S = {day:1, i:0, known:{}, done:{}, scores:[], reveal:false, quiz:[], qi:0, ans:[]};
+let S = {day:1, i:0, known:{}, done:{}, scores:[], reveal:false, quiz:[], qi:0, score:0};
 
 const dayObj = n => DATA.days.find(d => d.day === n) || DATA.days[0];
 const cur = () => dayObj(S.day).words[S.i];
 const wkey = w => w.kanji + '|' + w.kana;
 const allWords = () => DATA.days.flatMap(d => d.words);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// hari 1 selalu terbuka; hari berikutnya terbuka setelah hari sebelumnya selesai; hari yang sudah selesai selalu terbuka
-const isOpen = d => d === 1 || !!S.done[d] || !!S.done[d - 1];
 
 function save(){ localStorage.setItem(KEY, JSON.stringify({day:S.day, known:S.known, done:S.done, scores:S.scores})); }
+// hari 1 selalu terbuka; hari berikutnya terbuka setelah hari sebelumnya selesai; hari yang sudah selesai selalu terbuka
+const isOpen = d => d === 1 || !!S.done[d] || !!S.done[d - 1];
 function load(){ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){} }
-
-// geser dengan mouse (drag) maupun sentuh; klik biasa tetap berfungsi
-function swipe(el, onLeft, onRight){
-  let x0 = null, y0 = null, moved = false;
-  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; moved = false; });
-  el.addEventListener('pointerup', e => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      moved = true;
-      dx < 0 ? onLeft() : onRight();
-    }
-  });
-  // setelah geser, klik yang ikut terpicu diabaikan
-  el.addEventListener('click', e => {
-    if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
-  }, true);
-}
 
 async function init(){
   DATA = await fetch('data/kotoba.json').then(r => r.json());
   load();
+  const sel = $('#day');
   if (!isOpen(S.day)) S.day = 1;
   renderSelect();
-  $('#day').onchange = () => {
-    const v = +$('#day').value;
-    if (!isOpen(v)) { $('#day').value = S.day; return; }
-    S.day = v; S.i = 0; S.reveal = false; save(); renderHafal();
+  sel.onchange = () => {
+    if (!isOpen(+sel.value)) { sel.value = S.day; return; }
+    S.day = +sel.value; S.i = 0; S.reveal = false; save(); renderHafal();
   };
+
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
-  $('#hcard').onclick = () => {
-    S.reveal = !S.reveal;
-    if (S.reveal) { S.known[wkey(cur())] = true; save(); }
-    renderHafal();
-  };
-  swipe($('#v-hafal'), () => moveH(1), () => moveH(-1));
-  swipe($('#qwrap'), () => moveQ(1), () => moveQ(-1));
-  // panah keyboard di komputer: kiri = sebelumnya, kanan = berikutnya
-  document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'SELECT') return;
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const d = e.key === 'ArrowRight' ? 1 : -1;
-    if (!$('#v-hafal').classList.contains('hidden')) moveH(d);
-    else if (!$('#qwrap').classList.contains('hidden')) moveQ(d);
-  });
+  $('#hprev').onclick = () => { S.i = Math.max(0, S.i - 1); S.reveal = false; renderHafal(); };
+  $('#hnext').onclick = () => { S.i = Math.min(dayObj(S.day).words.length - 1, S.i + 1); S.reveal = false; renderHafal(); };
+  $('#hreveal').onclick = () => { S.reveal = !S.reveal; renderHafal(); };
+  $('#hknown').onclick = () => { const k = wkey(cur()); S.known[k] = !S.known[k]; save(); renderHafal(); };
   $('#qbegin').onclick = startQuiz;
+  $('#qnext').onclick = nextQ;
   $('#qagain').onclick = () => { $('#qdone').classList.add('hidden'); $('#qstart').classList.remove('hidden'); };
   $('#preset').onclick = () => { if (confirm('Hapus semua progres?')) { S.known = {}; S.done = {}; S.scores = []; save(); renderSelect(); renderProgres(); } };
+
   show('hafal');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 }
 
 function renderSelect(){
-  $('#day').innerHTML = DATA.days.map(d => {
+  const sel = $('#day');
+  sel.innerHTML = DATA.days.map(d => {
     const open = isOpen(d.day);
     const label = `${open ? '' : '🔒 '}Set ${d.set} · Hari ${d.day} (${d.words.length} kata)${S.done[d.day] ? ' ✓' : ''}`;
     return `<option value="${d.day}" ${open ? '' : 'disabled'}>${label}</option>`;
   }).join('');
-  $('#day').value = S.day;
+  sel.value = S.day;
 }
 
 function show(v){
@@ -190,13 +168,6 @@ function show(v){
 }
 
 /* ---------- Hafalan ---------- */
-function moveH(d){
-  const n = dayObj(S.day).words.length;
-  S.i = Math.min(n - 1, Math.max(0, S.i + d));
-  S.reveal = false;
-  renderHafal();
-}
-
 function renderHafal(){
   const w = dayObj(S.day).words;
   if (!w.length) { $('#hkanji').textContent = 'Belum ada kata'; return; }
@@ -206,70 +177,47 @@ function renderHafal(){
   $('#hkanji').textContent = x.kanji;
   $('#hkana').textContent = S.reveal ? x.kana : '';
   $('#harti').textContent = S.reveal ? x.arti : '';
+  $('#hreveal').textContent = S.reveal ? 'Sembunyikan' : 'Tampilkan';
+  const known = !!S.known[wkey(x)];
+  $('#hknown').textContent = known ? '✓ Sudah hafal' : 'Tandai sudah hafal';
+  $('#hknown').className = known ? 'btn ok' : 'btn';
 }
 
 /* ---------- Kuis ---------- */
-const isKanji = c => (c >= '\u4e00' && c <= '\u9fff') || (c >= '\u3400' && c <= '\u4dbf');
-const kanjiCount = s => [...s].filter(isKanji).length;
-const cnt = s => kanjiCount(s) || [...s].length;   // jumlah kanji, atau jumlah huruf jika tanpa kanji
-const len = s => [...s].length;
-
-// jarak perbedaan huruf, untuk pengecoh kana yang mirip (ほね vs ぼね)
-function editDist(a, b){
-  const x = [...a], y = [...b];
-  let prev = Array.from({length: y.length + 1}, (_, j) => j);
-  for (let i = 1; i <= x.length; i++){
-    const row = [i];
-    for (let j = 1; j <= y.length; j++)
-      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
-    prev = row;
-  }
-  return prev[y.length];
-}
-
-const QTYPES = [
-  {kind:'kana',  label:'Apa bacaan kata ini?',          prompt:w => w.kanji, ans:w => w.kana,  opt:w => w.kana,  side:w => w.arti},
-  {kind:'kanji', label:'Pilih kanji untuk bacaan ini:', prompt:w => w.kana,  ans:w => w.kanji, opt:w => w.kanji, side:null},
-  {kind:'kanji', label:'Pilih kanji untuk arti ini:',   prompt:w => w.arti,  ans:w => w.kanji, opt:w => w.kanji, side:null},
-];
-
-// pengecoh dibuat seperti soal JLPT:
-// - jawaban kana: pengecoh kana dengan jumlah huruf sama dan bunyi/bentuk mirip
-// - jawaban kanji: pengecoh dengan jumlah kanji sama, diutamakan yang berbagi kanji
-function makeQ(w){
-  const types = w.kanji === w.kana ? [QTYPES[2]] : QTYPES;   // kata katakana: hanya soal arti
-  const t = types[Math.floor(Math.random() * types.length)];
-  const answer = t.ans(w);
-  const cands = [...new Set(allWords().filter(x => x !== w).map(t.opt))].filter(v => v !== answer);
-  const scored = shuffle(cands).map(v => {
-    let s;
-    if (t.kind === 'kana') {
-      s = Math.abs(len(v) - len(answer)) * 10 + editDist(v, answer) * 2;
-    } else {
-      const shares = [...answer].some(c => isKanji(c) && v.includes(c));
-      s = Math.abs(cnt(v) - cnt(answer)) * 10 + Math.abs(len(v) - len(answer)) * 2 + (shares ? 0 : 3);
-    }
-    return {v, s: s + Math.random() * 0.5};
-  }).sort((a, b) => a.s - b.s);
-  const wrong = scored.slice(0, 3).map(x => x.v);
-  return {w, t, answer, prompt: t.prompt(w), side: t.side ? t.side(w) : '', opts: shuffle([answer, ...wrong])};
-}
-
 function pickReview(n){
   const prev = DATA.days.filter(d => d.day < S.day).flatMap(d => d.words);
   if (!prev.length) return [];
-  const start = (S.day * n) % prev.length;
+  const start = (S.day * n) % prev.length;   // rotasi: tiap hari mulai dari posisi berbeda
   const out = [];
   for (let i = 0; i < Math.min(n, prev.length); i++) out.push(prev[(start + i) % prev.length]);
   return out;
+}
+
+const QTYPES = [
+  { label: 'Apa bacaan kata ini?',        prompt: w => w.kanji, ans: w => w.kana,  opt: w => w.kana,  side: w => w.arti },
+  { label: 'Pilih kanji untuk bacaan ini:', prompt: w => w.kana,  ans: w => w.kanji, opt: w => w.kanji, side: null },
+  { label: 'Pilih kanji untuk arti ini:',   prompt: w => w.arti,  ans: w => w.kanji, opt: w => w.kanji, side: null },
+];
+
+function makeQ(w){
+  // kata tanpa kanji (katakana) hanya pakai soal arti→tulisan
+  const types = w.kanji === w.kana ? [QTYPES[2]] : QTYPES;
+  const t = types[Math.floor(Math.random() * types.length)];
+  const answer = t.ans(w);
+  const L = answer.length;
+  const cands = [...new Set(shuffle(allWords().filter(x => x !== w).map(t.opt)))].filter(v => v !== answer);
+  const similar = cands.filter(v => Math.abs(v.length - L) <= 1);   // pengecoh dengan panjang mirip
+  const rest = cands.filter(v => Math.abs(v.length - L) > 1);
+  const wrong = [...similar.slice(0, 3)];
+  for (const v of rest) { if (wrong.length >= 3) break; wrong.push(v); }
+  return { w, t, answer, prompt: t.prompt(w), side: t.side ? t.side(w) : '', opts: shuffle([answer, ...wrong.slice(0, 3)]) };
 }
 
 function startQuiz(){
   if (!isOpen(S.day)) return;
   const items = shuffle([...dayObj(S.day).words, ...pickReview(10)]);
   S.quiz = items.map(makeQ);
-  S.qi = 0;
-  S.ans = [];
+  S.qi = 0; S.score = 0;
   $('#qstart').classList.add('hidden');
   $('#qdone').classList.add('hidden');
   $('#qwrap').classList.remove('hidden');
@@ -282,45 +230,35 @@ function renderQ(){
   $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
   $('#qlabel').textContent = q.t.label;
   $('#qprompt').innerHTML = `<span>${esc(q.prompt)}</span>` + (q.side ? `<span class="side">${esc(q.side)}</span>` : '');
+  $('#qfeed').textContent = '';
   $('#qopts').innerHTML = q.opts.map((o, k) =>
-    `<button class="opt" data-k="${k}"><span>${'abcd'[k]}. ${esc(o)}</span><span class="mk"></span></button>`).join('');
-  $('#qopts').querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
-  const a = S.ans[S.qi];
-  if (a) paint(a.chosen, q.opts.indexOf(q.answer));
+    `<button class="opt" data-v="${esc(o)}">${'abcd'[k]}. ${esc(o)}</button>`).join('');
+  $('#qopts').querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b));
+  $('#qnext').classList.add('hidden');
 }
 
-function answer(k){
-  if (S.ans[S.qi]) return;                  // sekali jawab, tidak bisa diubah
+function answer(btn){
   const q = S.quiz[S.qi];
-  const correct = q.opts.indexOf(q.answer);
-  S.ans[S.qi] = {chosen: k, ok: k === correct};
-  paint(k, correct);
-}
-
-// tanda ✓ di sebelah jawaban benar; ✗ di sebelah pilihan yang salah
-function paint(chosen, correct){
-  $('#qopts').querySelectorAll('.opt').forEach((b, k) => {
+  const ok = btn.dataset.v === q.answer;
+  if (ok) S.score++;
+  $('#qopts').querySelectorAll('.opt').forEach(b => {
     b.disabled = true;
-    const mk = b.querySelector('.mk');
-    if (k === correct) { b.classList.add('ok'); mk.textContent = '✓'; }
-    else if (k === chosen) { b.classList.add('bad'); mk.textContent = '✗'; }
+    if (b.dataset.v === q.answer) b.classList.add('ok');
   });
+  if (!ok) btn.classList.add('bad');
+  $('#qfeed').textContent = (ok ? 'Benar! ' : 'Salah. ') + `${q.w.kanji} = ${q.w.kana} · ${q.w.arti}`;
+  $('#qnext').textContent = S.qi + 1 < S.quiz.length ? 'Berikutnya →' : 'Selesai';
+  $('#qnext').classList.remove('hidden');
 }
 
-function moveQ(d){
-  if (d < 0) { if (S.qi > 0) { S.qi--; renderQ(); } return; }
+function nextQ(){
   if (S.qi + 1 < S.quiz.length) { S.qi++; renderQ(); return; }
-  finishQuiz();
-}
-
-function finishQuiz(){
-  const score = S.ans.filter(a => a && a.ok).length;
-  S.scores.push({day: S.day, score, total: S.quiz.length, date: new Date().toISOString().slice(0, 10)});
+  S.scores.push({day: S.day, score: S.score, total: S.quiz.length, date: new Date().toISOString().slice(0, 10)});
   S.done[S.day] = true;
   save();
   renderSelect();
   $('#qwrap').classList.add('hidden');
-  $('#qresult').textContent = `${score} / ${S.quiz.length}`;
+  $('#qresult').textContent = `${S.score} / ${S.quiz.length}`;
   $('#qdone p').textContent = S.day < DATA.days.length ? `Kuis selesai. Hari ${S.day + 1} sekarang terbuka.` : 'Kuis selesai.';
   $('#qdone').classList.remove('hidden');
 }
@@ -336,7 +274,7 @@ function renderProgres(){
   const all = allWords();
   const n = all.filter(w => S.known[wkey(w)]).length;
   const doneDays = DATA.days.filter(d => S.done[d.day]).length;
-  $('#pstats').innerHTML = `<div class="kanji">${n} / ${all.length}</div><p class="muted">kata sudah dibuka</p><p class="muted">hari selesai: ${doneDays} / ${DATA.days.length}</p>`;
+  $('#pstats').innerHTML = `<div class="kanji">${n} / ${all.length}</div><p class="muted">kata sudah ditandai hafal</p><p class="muted">hari selesai: ${doneDays} / ${DATA.days.length}</p>`;
   $('#pscores').innerHTML = S.scores.slice(-15).reverse().map(s =>
     `<div class="item"><span>${esc(s.date)} · Hari ${s.day}</span><span>${s.score} / ${s.total}</span></div>`
   ).join('') || '<p class="muted">Belum ada hasil kuis.</p>';
